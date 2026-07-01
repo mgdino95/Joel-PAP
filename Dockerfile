@@ -27,6 +27,10 @@ COPY . /var/www/html/
 RUN rm -f /var/www/html/index.html \
     && chown -R www-data:www-data /var/www/html
 
+# Install entrypoint script
+COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
+RUN chmod +x /usr/local/bin/docker-entrypoint.sh
+
 EXPOSE 80
 
-CMD ["apache2ctl", "-D", "FOREGROUND"]
+CMD ["/usr/local/bin/docker-entrypoint.sh"]
