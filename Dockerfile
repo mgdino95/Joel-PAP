@@ -20,6 +20,28 @@ RUN a2dismod mpm_event mpm_worker 2>/dev/null || true \
 # Enable mod_rewrite and set AllowOverride All for the document root
 RUN sed -i 's/AllowOverride None/AllowOverride All/g' /etc/apache2/apache2.conf
 
+# ── PHP debug settings ────────────────────────────────────────────────────────
+# These make all errors visible in the browser and in Railway deployment logs.
+# Locate the active php.ini (apache2 SAPI) and patch it in-place.
+RUN PHP_INI=$(php --ini | grep 'Loaded Configuration' | awk '{print $NF}') \
+    && [ -f "$PHP_INI" ] || PHP_INI=/etc/php/8.2/apache2/php.ini \
+    && sed -i \
+        -e 's/^display_errors\s*=.*/display_errors = On/' \
+        -e 's/^display_startup_errors\s*=.*/display_startup_errors = On/' \
+        -e 's/^error_reporting\s*=.*/error_reporting = E_ALL/' \
+        -e 's/^log_errors\s*=.*/log_errors = On/' \
+        -e 's|^;*error_log\s*=.*|error_log = /tmp/php_errors.log|' \
+        "$PHP_INI" \
+    # Also patch the CLI php.ini if present (used by init-db.php) \
+    && CLI_INI=/etc/php/8.2/cli/php.ini \
+    && [ -f "$CLI_INI" ] && sed -i \
+        -e 's/^display_errors\s*=.*/display_errors = On/' \
+        -e 's/^display_startup_errors\s*=.*/display_startup_errors = On/' \
+        -e 's/^error_reporting\s*=.*/error_reporting = E_ALL/' \
+        -e 's/^log_errors\s*=.*/log_errors = On/' \
+        -e 's|^;*error_log\s*=.*|error_log = /tmp/php_errors.log|' \
+        "$CLI_INI" || true
+
 # Copy application source
 COPY . /var/www/html/
 
